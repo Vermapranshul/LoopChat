@@ -7,6 +7,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y pkg-config libssl-dev && rm -rf /var/lib/apt/lists/*
 
 COPY Cargo.toml Cargo.loc[k] ./
+RUN sed -i 's/"tokio-comp", "connection-manager"/"tokio-comp", "tokio-rustls-comp", "connection-manager"/' Cargo.toml
 COPY src ./src
 COPY .sqlx ./.sqlx
 
