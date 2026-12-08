@@ -286,7 +286,7 @@ async fn handle_socket(socket: WebSocket, user_id: Uuid, state: AppState) {
                 frame_count = 0;
             }
             frame_count += 1;
-            if frame_count > 40 {
+            if frame_count > 300 {
                 continue;
             }
 
@@ -296,7 +296,7 @@ async fn handle_socket(socket: WebSocket, user_id: Uuid, state: AppState) {
                     let _ = tx_pong.send(Message::Pong(payload));
                 }
                 Message::Text(txt) => {
-                    if txt.len() > 65_536 {
+                    if txt.len() > 131_072 {
                         continue;
                     }
                     if txt == "ping" {

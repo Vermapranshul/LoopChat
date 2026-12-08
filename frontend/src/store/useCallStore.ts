@@ -33,6 +33,8 @@ const ICE_SERVERS: RTCConfiguration = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
   ],
 };
 
@@ -177,7 +179,10 @@ export const useCallStore = create<CallStoreState>((set, get) => ({
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
 
-      sendWsCallSignal(peer.id, conversationId, 'CALL_OFFER', callType, offer);
+      sendWsCallSignal(peer.id, conversationId, 'CALL_OFFER', callType, {
+        type: offer.type,
+        sdp: offer.sdp,
+      });
       startOutgoingRingtone();
 
       // Auto-timeout unanswered call after 35 seconds
@@ -251,7 +256,10 @@ export const useCallStore = create<CallStoreState>((set, get) => ({
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
 
-      sendWsCallSignal(peerUser.id, conversationId, 'CALL_ANSWER', callType, answer);
+      sendWsCallSignal(peerUser.id, conversationId, 'CALL_ANSWER', callType, {
+        type: answer.type,
+        sdp: answer.sdp,
+      });
       playCallConnectedSound();
 
       set({
@@ -393,7 +401,8 @@ export const useCallStore = create<CallStoreState>((set, get) => ({
 
     if (signal_type === 'CALL_BUSY') {
       playCallDeclinedSound();
-      toast('User is on another call');
+      const busyName = current.peerUser?.profile_name || 'User';
+      toast(`${busyName} is on another call`);
       current.cleanupCall();
       return;
     }
