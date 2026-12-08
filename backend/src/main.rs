@@ -54,7 +54,7 @@ async fn main() {
     let allowed_origins_env = std::env::var("ALLOWED_ORIGINS").unwrap_or_default();
     let explicit_origins: Vec<String> = allowed_origins_env
         .split(',')
-        .map(|s| s.trim().to_string())
+        .map(|s| s.trim().trim_end_matches('/').to_string())
         .filter(|s| !s.is_empty())
         .collect();
 
