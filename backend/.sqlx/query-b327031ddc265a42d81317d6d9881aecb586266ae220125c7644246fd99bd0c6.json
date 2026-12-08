@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT request_count, window_started_at FROM email_otps WHERE email = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "request_count",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 1,
+        "name": "window_started_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "b327031ddc265a42d81317d6d9881aecb586266ae220125c7644246fd99bd0c6"
+}

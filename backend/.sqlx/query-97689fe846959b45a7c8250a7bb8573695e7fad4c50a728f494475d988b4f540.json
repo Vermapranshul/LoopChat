@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT (\n            EXISTS (\n                SELECT 1 FROM conversations\n                WHERE id = $1 AND $2 = ANY(participant_ids)\n            )\n            OR EXISTS (\n                SELECT 1 FROM conversation_user_states\n                WHERE conversation_id = $1 AND user_id = $2 AND left_at IS NOT NULL\n            )\n        ) AS \"exists!\";\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exists!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "97689fe846959b45a7c8250a7bb8573695e7fad4c50a728f494475d988b4f540"
+}

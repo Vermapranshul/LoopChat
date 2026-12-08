@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model users {
+  id                                         String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phone_number                               String?                    @unique @db.VarChar(20)
+  username                                   String                     @unique @db.VarChar(50)
+  password_hash                              String?
+  avatar_url                                 String?
+  created_at                                 DateTime?                  @default(now()) @db.Timestamptz(6)
+  profile_name                               String?                    @db.VarChar(100)
+  active_session_id                          String?                    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email                                      String?                    @unique @db.VarChar(255)
+  bio                                        String?                    @default("Hey there! I am using LoopChat") @db.VarChar(255)
+  call_logs                                  call_logs[]
+  conversation_user_states                   conversation_user_states[]
+  friendships_friendships_receiver_idTousers friendships[]              @relation("friendships_receiver_idTousers")
+  friendships_friendships_sender_idTousers   friendships[]              @relation("friendships_sender_idTousers")
+  message_reactions                          message_reactions[]
+  messages                                   messages[]
+}
+
+model friendships {
+  id                                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sender_id                            String    @db.Uuid
+  receiver_id                          String    @db.Uuid
+  status                               String    @default("pending") @db.VarChar(20)
+  created_at                           DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at                           DateTime? @default(now()) @db.Timestamptz(6)
+  sender_nickname                      String?   @db.VarChar(50)
+  receiver_nickname                    String?   @db.VarChar(50)
+  users_friendships_receiver_idTousers users     @relation("friendships_receiver_idTousers", fields: [receiver_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users_friendships_sender_idTousers   users     @relation("friendships_sender_idTousers", fields: [sender_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([sender_id, receiver_id], map: "unique_friendship")
+  @@index([sender_id, receiver_id], map: "idx_friendships_pair")
+  @@index([receiver_id, status, created_at(sort: Desc)], map: "idx_friendships_receiver_newest")
+  @@index([sender_id, status, created_at(sort: Desc)], map: "idx_friendships_sender_newest")
+}
+
+model conversations {
+  id                       String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  is_group                 Boolean?                   @default(false)
+  name                     String?                    @db.VarChar(100)
+  participant_ids          String[]                   @db.Uuid
+  last_message_text        String?
+  last_message_at          DateTime?                  @default(now()) @db.Timestamptz(6)
+  created_at               DateTime?                  @default(now()) @db.Timestamptz(6)
+  call_logs                call_logs[]
+  conversation_user_states conversation_user_states[]
+  messages                 messages[]
+
+  @@index([participant_ids], map: "idx_conversations_participants", type: Gin)
+}
+
+model messages {
+  id                   String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversation_id      String              @db.Uuid
+  sender_id            String              @db.Uuid
+  content              String
+  media_url            String?
+  status               String?             @default("sent") @db.VarChar(10)
+  created_at           DateTime?           @default(now()) @db.Timestamptz(6)
+  deleted_for_everyone Boolean             @default(false)
+  deleted_for_user_ids String[]            @default([]) @db.Uuid
+  reply_to_id          String?             @db.Uuid
+  is_forwarded         Boolean             @default(false)
+  message_reactions    message_reactions[]
+  conversations        conversations       @relation(fields: [conversation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  messages             messages?           @relation("messagesTomessages", fields: [reply_to_id], references: [id], onUpdate: NoAction)
+  other_messages       messages[]          @relation("messagesTomessages")
+  users                users               @relation(fields: [sender_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([conversation_id, created_at(sort: Desc)], map: "idx_messages_conv_created")
+}
+
+model message_reactions {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  message_id String    @db.Uuid
+  user_id    String    @db.Uuid
+  emoji      String    @db.VarChar(16)
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  messages   messages  @relation(fields: [message_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([message_id, user_id, emoji])
+  @@index([message_id], map: "idx_reactions_message")
+}
+
+model conversation_user_states {
+  user_id         String        @db.Uuid
+  conversation_id String        @db.Uuid
+  is_muted        Boolean       @default(false)
+  cleared_at      DateTime?     @db.Timestamptz(6)
+  deleted_at      DateTime?     @db.Timestamptz(6)
+  updated_at      DateTime      @default(now()) @db.Timestamptz(6)
+  muted_until     DateTime?     @db.Timestamptz(6)
+  conversations   conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users           users         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([user_id, conversation_id])
+  @@index([user_id], map: "idx_conv_user_states_user")
+}
+
+model call_logs {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversation_id  String        @db.Uuid
+  caller_id        String        @db.Uuid
+  participant_ids  String[]      @default([]) @db.Uuid
+  call_type        String        @db.VarChar(10)
+  status           String        @db.VarChar(20)
+  duration_seconds Int           @default(0)
+  started_at       DateTime      @default(now()) @db.Timestamptz(6)
+  ended_at         DateTime      @default(now()) @db.Timestamptz(6)
+  users            users         @relation(fields: [caller_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  conversations    conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([participant_ids], map: "idx_call_logs_participants", type: Gin)
+  @@index([started_at(sort: Desc)], map: "idx_call_logs_started")
+}

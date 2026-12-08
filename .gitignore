@@ -1,0 +1,40 @@
+# Rust build artifacts
+target/
+backend/target/
+**/*.rs.bk
+Cargo.lock
+
+# Node.js & Next.js
+node_modules/
+.next/
+out/
+build/
+dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment & Secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+backend/.env
+
+# macOS
+.DS_Store
+*.pem
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Project documentation & notes
+BackendPhase.md
+Project.md
+Deployment.md
+Tech stack.md
+cmd.md

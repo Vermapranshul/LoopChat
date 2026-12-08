@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id FROM users \n        WHERE (phone_number IS NOT NULL AND phone_number = $1)\n           OR (email IS NOT NULL AND email = $2)\n           OR username = $3\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "fd2151ab2524c35cd8d2c113ff4ffb3d0fc9adf6aafc011c84abde1bf1bd6182"
+}

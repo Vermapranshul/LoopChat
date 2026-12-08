@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO conversation_user_states (user_id, conversation_id, is_muted, muted_until, updated_at)\n        VALUES ($1, $2, $3, $4, NOW())\n        ON CONFLICT (user_id, conversation_id)\n        DO UPDATE SET\n            is_muted = EXCLUDED.is_muted,\n            muted_until = EXCLUDED.muted_until,\n            updated_at = NOW();\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "447c02135f960329988aa5f1a3ca2b84f8fce12e1d02f774482550d68314ab92"
+}

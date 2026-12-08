@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE group_invites SET status = 'declined' WHERE id = $1 AND receiver_id = $2 AND status = 'pending';",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "78900d840af02bd1e267ef5cb06286d6a1311d281b4c806eded805795ea90b0d"
+}

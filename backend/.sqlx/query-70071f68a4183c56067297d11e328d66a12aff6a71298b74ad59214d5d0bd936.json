@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM friendships\n        WHERE ((sender_id = $1 AND receiver_id = $2)\n            OR (sender_id = $2 AND receiver_id = $1))\n          AND status = 'accepted'\n        RETURNING id;\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "70071f68a4183c56067297d11e328d66a12aff6a71298b74ad59214d5d0bd936"
+}

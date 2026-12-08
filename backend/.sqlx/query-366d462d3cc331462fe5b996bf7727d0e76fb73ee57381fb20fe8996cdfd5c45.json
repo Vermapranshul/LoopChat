@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE email_otps SET is_verified = TRUE WHERE email = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "366d462d3cc331462fe5b996bf7727d0e76fb73ee57381fb20fe8996cdfd5c45"
+}

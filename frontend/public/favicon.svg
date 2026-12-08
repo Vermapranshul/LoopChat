@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none">
+  <!-- Outer Dark Circle Background -->
+  <rect width="40" height="40" rx="20" fill="#090c0f"/>
+  <!-- The Loop Ring -->
+  <circle cx="20" cy="20" r="12" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- The Cyan/Blue Dot on the bottom-left -->
+  <circle cx="11.5" cy="26" r="3" fill="#38bdf8"/>
+</svg>

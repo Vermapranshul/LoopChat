@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE friendships\n        SET\n            sender_nickname = CASE WHEN sender_id = $1 THEN $3 ELSE sender_nickname END,\n            receiver_nickname = CASE WHEN receiver_id = $1 THEN $3 ELSE receiver_nickname END,\n            updated_at = NOW()\n        WHERE ((sender_id = $1 AND receiver_id = $2)\n            OR (sender_id = $2 AND receiver_id = $1))\n          AND status = 'accepted'\n        RETURNING id;\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Varchar"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "506f95848571c02702683583f23a78a9d6b8eb1c880309dbd92d5eda612b8a45"
+}

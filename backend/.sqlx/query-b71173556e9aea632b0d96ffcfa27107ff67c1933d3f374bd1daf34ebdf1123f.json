@@ -1,0 +1,105 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT \n            f.id AS friendship_id,\n            f.updated_at AS \"friends_since!\",\n            CASE \n                WHEN f.sender_id = $1 THEN u2.id \n                ELSE u1.id \n            END AS \"friend_id!\",\n            CASE \n                WHEN f.sender_id = $1 THEN u2.username \n                ELSE u1.username \n            END AS \"username!\",\n            CASE \n                WHEN f.sender_id = $1 THEN COALESCE(u2.profile_name, u2.username) \n                ELSE COALESCE(u1.profile_name, u1.username) \n            END AS \"profile_name!\",\n            CASE \n                WHEN f.sender_id = $1 AND u2.avatar_visibility = 'nobody' THEN NULL\n                WHEN f.sender_id = $1 THEN u2.avatar_url\n                WHEN u1.avatar_visibility = 'nobody' THEN NULL\n                ELSE u1.avatar_url \n            END AS avatar_url,\n            CASE\n                WHEN f.sender_id = $1 AND u2.show_last_seen = TRUE THEN u2.last_seen_at\n                WHEN f.sender_id != $1 AND u1.show_last_seen = TRUE THEN u1.last_seen_at\n                ELSE NULL\n            END AS last_seen_at,\n            CASE \n                WHEN f.sender_id = $1 THEN f.sender_nickname \n                ELSE f.receiver_nickname \n            END AS nickname,\n            CASE \n                WHEN f.sender_id = $1 THEN f.receiver_nickname \n                ELSE f.sender_nickname \n            END AS nickname_for_me,\n            conv.id AS \"conversation_id?\",\n            COALESCE(ucs.is_muted AND (ucs.muted_until IS NULL OR ucs.muted_until > NOW()), FALSE) AS \"is_muted!\",\n            CASE\n                WHEN ucs.is_muted AND (ucs.muted_until IS NULL OR ucs.muted_until > NOW())\n                THEN ucs.muted_until\n                ELSE NULL\n            END AS muted_until,\n            CASE\n                WHEN conv.last_message_text IS NOT NULL\n                 AND (ucs.cleared_at IS NULL OR conv.last_message_at > ucs.cleared_at)\n                THEN conv.last_message_at\n                ELSE NULL\n            END AS last_message_at,\n            COALESCE(\n                (SELECT COUNT(*)::bigint FROM messages m\n                 WHERE m.conversation_id = conv.id\n                   AND m.sender_id = (CASE WHEN f.sender_id = $1 THEN u2.id ELSE u1.id END)\n                   AND m.status != 'read'\n                   AND (ucs.cleared_at IS NULL OR m.created_at > ucs.cleared_at)\n                ), 0\n            ) AS \"unread_count!\"\n        FROM friendships f\n        JOIN users u1 ON f.sender_id = u1.id\n        JOIN users u2 ON f.receiver_id = u2.id\n        LEFT JOIN LATERAL (\n            SELECT c.id, c.last_message_text, c.last_message_at\n            FROM conversations c\n            WHERE c.is_group = FALSE\n              AND c.participant_ids @> ARRAY[$1, (CASE WHEN f.sender_id = $1 THEN u2.id ELSE u1.id END)]::uuid[]\n              AND array_length(c.participant_ids, 1) = 2\n            ORDER BY c.last_message_at DESC NULLS LAST, c.created_at ASC\n            LIMIT 1\n        ) conv ON TRUE\n        LEFT JOIN conversation_user_states ucs\n            ON ucs.conversation_id = conv.id\n           AND ucs.user_id = $1\n        WHERE (f.sender_id = $1 OR f.receiver_id = $1)\n          AND f.status = 'accepted'\n          AND ($2::timestamptz IS NULL OR f.updated_at < $2)\n          AND (\n              $4::text IS NOT NULL\n              OR ucs.deleted_at IS NULL\n              OR (conv.last_message_at IS NOT NULL AND conv.last_message_at > ucs.deleted_at)\n          )\n          AND (\n              $4::text IS NULL\n              OR (CASE WHEN f.sender_id = $1 THEN u2.username ELSE u1.username END) ILIKE $4\n              OR (CASE WHEN f.sender_id = $1 THEN COALESCE(u2.profile_name, u2.username) ELSE COALESCE(u1.profile_name, u1.username) END) ILIKE $4\n              OR (CASE WHEN f.sender_id = $1 THEN f.sender_nickname ELSE f.receiver_nickname END) ILIKE $4\n              OR ($5::text IS NOT NULL AND similarity(CASE WHEN f.sender_id = $1 THEN u2.username ELSE u1.username END, $5) >= 0.2)\n              OR ($5::text IS NOT NULL AND similarity(CASE WHEN f.sender_id = $1 THEN COALESCE(u2.profile_name, u2.username) ELSE COALESCE(u1.profile_name, u1.username) END, $5) >= 0.2)\n              OR ($5::text IS NOT NULL AND similarity(COALESCE(CASE WHEN f.sender_id = $1 THEN f.sender_nickname ELSE f.receiver_nickname END, ''), $5) >= 0.2)\n              OR ($6::text IS NOT NULL AND (\n                  (CASE WHEN f.sender_id = $1 THEN u2.username ELSE u1.username END) ILIKE $6\n                  OR (CASE WHEN f.sender_id = $1 THEN COALESCE(u2.profile_name, u2.username) ELSE COALESCE(u1.profile_name, u1.username) END) ILIKE $6\n                  OR (CASE WHEN f.sender_id = $1 THEN f.sender_nickname ELSE f.receiver_nickname END) ILIKE $6\n              ))\n          )\n        ORDER BY f.updated_at DESC\n        LIMIT $3;\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "friendship_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "friends_since!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 2,
+        "name": "friend_id!",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "username!",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 4,
+        "name": "profile_name!",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 5,
+        "name": "avatar_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "last_seen_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "nickname",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 8,
+        "name": "nickname_for_me",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 9,
+        "name": "conversation_id?",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 10,
+        "name": "is_muted!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 11,
+        "name": "muted_until",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 12,
+        "name": "last_message_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 13,
+        "name": "unread_count!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Int8",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "b71173556e9aea632b0d96ffcfa27107ff67c1933d3f374bd1daf34ebdf1123f"
+}

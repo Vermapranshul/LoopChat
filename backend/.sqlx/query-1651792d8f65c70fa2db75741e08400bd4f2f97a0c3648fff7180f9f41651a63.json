@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE conversation_user_states\n        SET left_at = NULL, deleted_at = NULL, updated_at = NOW()\n        WHERE user_id = $1 AND conversation_id = $2;\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1651792d8f65c70fa2db75741e08400bd4f2f97a0c3648fff7180f9f41651a63"
+}

@@ -1,0 +1,89 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            u.id,\n            u.username,\n            COALESCE(u.profile_name, u.username) AS \"profile_name!\",\n            u.bio,\n            CASE\n                WHEN u.id != $2 AND u.avatar_visibility = 'nobody' THEN NULL\n                WHEN u.id != $2 AND u.avatar_visibility = 'friends' AND COALESCE(f.status, '') != 'accepted' THEN NULL\n                ELSE u.avatar_url\n            END AS avatar_url,\n            u.phone_number,\n            u.email,\n            COALESCE((\n                SELECT COUNT(*)::bigint\n                FROM friendships f\n                WHERE (f.sender_id = u.id OR f.receiver_id = u.id)\n                  AND f.status = 'accepted'\n            ), 0) AS \"total_friends!\",\n            CASE\n                WHEN u.id = $2 THEN 'self'\n                WHEN f.status = 'accepted' THEN 'accepted'\n                WHEN f.sender_id = $2 AND f.status = 'pending' AND f.created_at >= NOW() - INTERVAL '7 days' THEN 'pending_sent'\n                WHEN f.receiver_id = $2 AND f.status = 'pending' AND f.created_at >= NOW() - INTERVAL '7 days' THEN 'pending_received'\n                ELSE 'none'\n            END AS \"friendship_status!\",\n            f.id AS \"friendship_id?\",\n            CASE\n                WHEN f.status = 'accepted' AND f.sender_id = $2 THEN f.sender_nickname\n                WHEN f.status = 'accepted' AND f.receiver_id = $2 THEN f.receiver_nickname\n                ELSE NULL\n            END AS nickname,\n            CASE\n                WHEN f.status = 'accepted' AND f.sender_id = $2 THEN f.receiver_nickname\n                WHEN f.status = 'accepted' AND f.receiver_id = $2 THEN f.sender_nickname\n                ELSE NULL\n            END AS nickname_for_me\n        FROM users u\n        LEFT JOIN friendships f\n          ON (f.sender_id = $2 AND f.receiver_id = u.id)\n          OR (f.sender_id = u.id AND f.receiver_id = $2)\n        WHERE LOWER(u.username) = LOWER($1)\n        LIMIT 1;\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "username",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 2,
+        "name": "profile_name!",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 3,
+        "name": "bio",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 4,
+        "name": "avatar_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "phone_number",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 6,
+        "name": "email",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 7,
+        "name": "total_friends!",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 8,
+        "name": "friendship_status!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 9,
+        "name": "friendship_id?",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 10,
+        "name": "nickname",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 11,
+        "name": "nickname_for_me",
+        "type_info": "Varchar"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      true,
+      null,
+      true,
+      true,
+      null,
+      null,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "b08b70ac63df928b1d017d6dec97e601896f9acfd1b883491881baac4a8793b0"
+}

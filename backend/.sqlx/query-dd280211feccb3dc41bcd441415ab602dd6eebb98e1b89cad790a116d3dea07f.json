@@ -1,0 +1,82 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            c.id,\n            c.name,\n            c.avatar_url,\n            c.participant_ids,\n            c.admin_ids,\n            c.last_message_text,\n            c.last_message_at,\n            c.created_at,\n            (ucs.left_at IS NOT NULL) AS \"has_left!\",\n            COALESCE(ucs.is_muted AND (ucs.muted_until IS NULL OR ucs.muted_until > NOW()), FALSE) AS \"is_muted!\",\n            COALESCE(\n                (SELECT COUNT(*)::bigint FROM messages m\n                 WHERE m.conversation_id = c.id\n                   AND m.sender_id != $1\n                   AND m.status != 'read'\n                   AND (ucs.cleared_at IS NULL OR m.created_at > ucs.cleared_at)\n                   AND (ucs.left_at IS NULL OR m.created_at <= ucs.left_at)\n                ), 0\n            ) AS \"unread_count!\"\n        FROM conversations c\n        LEFT JOIN conversation_user_states ucs\n            ON ucs.conversation_id = c.id AND ucs.user_id = $1\n        WHERE c.is_group = TRUE\n          AND ($1 = ANY(c.participant_ids) OR ucs.left_at IS NOT NULL)\n          AND (ucs.deleted_at IS NULL OR (c.last_message_at IS NOT NULL AND c.last_message_at > ucs.deleted_at AND ucs.left_at IS NULL))\n        ORDER BY COALESCE(c.last_message_at, c.created_at) DESC;\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 2,
+        "name": "avatar_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "participant_ids",
+        "type_info": "UuidArray"
+      },
+      {
+        "ordinal": 4,
+        "name": "admin_ids",
+        "type_info": "UuidArray"
+      },
+      {
+        "ordinal": 5,
+        "name": "last_message_text",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "last_message_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 8,
+        "name": "has_left!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 9,
+        "name": "is_muted!",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 10,
+        "name": "unread_count!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "dd280211feccb3dc41bcd441415ab602dd6eebb98e1b89cad790a116d3dea07f"
+}

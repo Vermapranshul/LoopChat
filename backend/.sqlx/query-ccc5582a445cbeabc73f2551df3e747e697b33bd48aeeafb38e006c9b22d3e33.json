@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT m.id, m.conversation_id, m.sender_id, m.content, m.media_url, m.created_at,\n               u.username AS sender_username, COALESCE(u.profile_name, u.username) AS \"sender_name!\"\n        FROM user_starred_messages usm\n        JOIN messages m ON m.id = usm.message_id\n        JOIN users u ON u.id = m.sender_id\n        WHERE usm.user_id = $1\n          AND COALESCE(m.deleted_for_everyone, FALSE) = FALSE\n        ORDER BY usm.created_at DESC\n        LIMIT 50\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "conversation_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "sender_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "content",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "media_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "sender_username",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 7,
+        "name": "sender_name!",
+        "type_info": "Varchar"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "ccc5582a445cbeabc73f2551df3e747e697b33bd48aeeafb38e006c9b22d3e33"
+}

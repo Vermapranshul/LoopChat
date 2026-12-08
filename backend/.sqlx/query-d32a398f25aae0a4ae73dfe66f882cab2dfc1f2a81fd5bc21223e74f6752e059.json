@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE group_invites\n        SET status = 'accepted'\n        WHERE id = $1 AND receiver_id = $2 AND status = 'pending'\n        RETURNING group_id;\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "group_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d32a398f25aae0a4ae73dfe66f882cab2dfc1f2a81fd5bc21223e74f6752e059"
+}

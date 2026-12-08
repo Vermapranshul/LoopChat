@@ -1,0 +1,94 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id, email, phone_number, username, profile_name, bio, avatar_url, active_session_id, is_staff,\n               show_last_seen, show_online_status, send_read_receipts, avatar_visibility\n        FROM users\n        WHERE id = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "email",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 2,
+        "name": "phone_number",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 3,
+        "name": "username",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 4,
+        "name": "profile_name",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 5,
+        "name": "bio",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 6,
+        "name": "avatar_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "active_session_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 8,
+        "name": "is_staff",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 9,
+        "name": "show_last_seen",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 10,
+        "name": "show_online_status",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 11,
+        "name": "send_read_receipts",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 12,
+        "name": "avatar_visibility",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "eda64f39f020a549ca02f549bd4f238dae167216b26f90b490dc3d7707712b53"
+}

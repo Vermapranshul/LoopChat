@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE messages\n            SET deleted_for_user_ids = array_append(deleted_for_user_ids, $2)\n            WHERE id = $1 AND NOT ($2 = ANY(deleted_for_user_ids));\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2064b598ce62c2eaabaa9e8f7b2b03e1b64ee8ec5d909e5bab97d4d6f1d0e41e"
+}

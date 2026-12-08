@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO message_reads (message_id, user_id)\n        SELECT id, $2 FROM messages\n        WHERE conversation_id = $1 AND sender_id != $2\n        ON CONFLICT DO NOTHING\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a48ce854cf7dfe22b2b0af2def761c9009cbd76e1676fd8d8c54b9057082628e"
+}

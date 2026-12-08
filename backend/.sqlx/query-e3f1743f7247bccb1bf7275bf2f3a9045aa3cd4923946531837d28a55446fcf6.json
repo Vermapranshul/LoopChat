@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE conversation_user_states\n        SET deleted_at = NULL, updated_at = NOW()\n        WHERE conversation_id = $1 AND deleted_at IS NOT NULL;\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e3f1743f7247bccb1bf7275bf2f3a9045aa3cd4923946531837d28a55446fcf6"
+}

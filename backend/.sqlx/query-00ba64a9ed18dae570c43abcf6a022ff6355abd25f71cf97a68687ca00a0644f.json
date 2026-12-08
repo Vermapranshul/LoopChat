@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT m.id, m.conversation_id, m.sender_id, m.media_url, c.participant_ids\n        FROM messages m\n        JOIN conversations c ON c.id = m.conversation_id\n        WHERE m.id = $1 AND $2 = ANY(c.participant_ids);\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "conversation_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "sender_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "media_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "participant_ids",
+        "type_info": "UuidArray"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "00ba64a9ed18dae570c43abcf6a022ff6355abd25f71cf97a68687ca00a0644f"
+}

@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE messages m\n            SET status = 'read'\n            WHERE m.conversation_id = $1\n              AND m.sender_id != $2\n              AND m.status != 'read'\n              AND (\n                  SELECT COUNT(DISTINCT mr.user_id)\n                  FROM message_reads mr\n                  WHERE mr.message_id = m.id\n                    AND mr.user_id != m.sender_id\n              ) >= $3\n            RETURNING m.id;\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b1d9c53365bd17f776e3af064be7faf8e358974d2b5dee2a604775bd7fe31249"
+}

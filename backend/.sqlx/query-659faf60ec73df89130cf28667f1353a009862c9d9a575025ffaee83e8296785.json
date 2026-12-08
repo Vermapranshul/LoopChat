@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT DISTINCT pid\n        FROM conversations c, UNNEST(c.participant_ids) AS pid\n        WHERE $1 = ANY(c.participant_ids) AND pid != $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "pid",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "659faf60ec73df89130cf28667f1353a009862c9d9a575025ffaee83e8296785"
+}

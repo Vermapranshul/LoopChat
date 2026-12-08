@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT participant_ids\n        FROM conversations\n        WHERE id = $1 AND $2 = ANY(participant_ids);\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "participant_ids",
+        "type_info": "UuidArray"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0e6ba00f123b32698b0dceeffa7bd8bf70647dce55b21d5aa0c54d47d62b59d7"
+}

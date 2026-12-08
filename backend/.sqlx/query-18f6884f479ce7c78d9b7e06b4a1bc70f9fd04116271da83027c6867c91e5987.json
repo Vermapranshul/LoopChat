@@ -1,0 +1,102 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            cl.id,\n            cl.conversation_id,\n            cl.caller_id,\n            cl.call_type,\n            cl.status,\n            cl.duration_seconds,\n            cl.started_at,\n            cl.ended_at,\n            c.is_group,\n            c.name AS group_name,\n            peer.id AS \"peer_id?\",\n            peer.username AS \"peer_username?\",\n            COALESCE(peer.profile_name, peer.username) AS \"peer_name?\",\n            peer.avatar_url AS \"peer_avatar?\"\n        FROM call_logs cl\n        JOIN conversations c ON c.id = cl.conversation_id\n        LEFT JOIN LATERAL (\n            SELECT u.id, u.username, u.profile_name, u.avatar_url\n            FROM users u\n            WHERE u.id = ANY(cl.participant_ids) AND u.id != $1\n            LIMIT 1\n        ) peer ON TRUE\n        WHERE $1 = ANY(cl.participant_ids)\n          AND ($2::timestamptz IS NULL OR cl.started_at < $2)\n        ORDER BY cl.started_at DESC\n        LIMIT $3;\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "conversation_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "caller_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "call_type",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 4,
+        "name": "status",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 5,
+        "name": "duration_seconds",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 6,
+        "name": "started_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "ended_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 8,
+        "name": "is_group",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 9,
+        "name": "group_name",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 10,
+        "name": "peer_id?",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 11,
+        "name": "peer_username?",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 12,
+        "name": "peer_name?",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 13,
+        "name": "peer_avatar?",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      null,
+      true
+    ]
+  },
+  "hash": "18f6884f479ce7c78d9b7e06b4a1bc70f9fd04116271da83027c6867c91e5987"
+}

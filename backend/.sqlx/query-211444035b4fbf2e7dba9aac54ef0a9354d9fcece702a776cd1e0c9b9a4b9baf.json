@@ -1,0 +1,141 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n               SELECT m.id, m.conversation_id, m.sender_id, m.content, m.media_url, m.status, m.created_at,\n               m.edited_at,\n               m.deleted_for_everyone,\n               m.is_forwarded,\n               m.mentioned_user_ids,\n               m.reply_to_id,\n               rm.sender_id AS \"reply_sender_id?\",\n               COALESCE(ru.profile_name, ru.username) AS \"reply_sender_name?\",\n               rm.content AS \"reply_content?\",\n               rm.media_url AS \"reply_media_url?\",\n               u.username AS sender_username, COALESCE(u.profile_name, u.username) AS \"sender_name!\",\n               CASE\n                   WHEN u.id != $5 AND u.avatar_visibility = 'nobody' THEN NULL\n                   WHEN u.id != $5 AND u.avatar_visibility = 'friends' AND NOT EXISTS (\n                       SELECT 1 FROM friendships f\n                       WHERE f.status = 'accepted'\n                         AND ((f.sender_id = $5 AND f.receiver_id = u.id) OR (f.sender_id = u.id AND f.receiver_id = $5))\n                   ) THEN NULL\n                   ELSE u.avatar_url\n               END AS sender_avatar,\n               COALESCE(\n                   (SELECT json_agg(json_build_object('emoji', mr.emoji, 'user_id', mr.user_id))\n                    FROM message_reactions mr WHERE mr.message_id = m.id),\n                   '[]'::json\n               ) AS \"reactions!\"\n        FROM messages m\n        JOIN users u ON m.sender_id = u.id\n        LEFT JOIN messages rm ON rm.id = m.reply_to_id\n        LEFT JOIN users ru ON ru.id = rm.sender_id\n        WHERE m.conversation_id = $1 \n          AND ($2::timestamptz IS NULL OR m.created_at < $2)\n          AND ($4::timestamptz IS NULL OR m.created_at > $4)\n          AND NOT ($5 = ANY(m.deleted_for_user_ids))\n          AND (COALESCE(m.blocked_while_unfriended, FALSE) = FALSE OR m.sender_id = $5)\n          AND ($6::timestamptz IS NULL OR m.created_at <= $6)\n        ORDER BY m.created_at DESC\n        LIMIT $3;\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "conversation_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "sender_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "content",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "media_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "status",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 6,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 7,
+        "name": "edited_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 8,
+        "name": "deleted_for_everyone",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 9,
+        "name": "is_forwarded",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 10,
+        "name": "mentioned_user_ids",
+        "type_info": "UuidArray"
+      },
+      {
+        "ordinal": 11,
+        "name": "reply_to_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 12,
+        "name": "reply_sender_id?",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 13,
+        "name": "reply_sender_name?",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 14,
+        "name": "reply_content?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 15,
+        "name": "reply_media_url?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 16,
+        "name": "sender_username",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 17,
+        "name": "sender_name!",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 18,
+        "name": "sender_avatar",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 19,
+        "name": "reactions!",
+        "type_info": "Json"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Int8",
+        "Timestamptz",
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      null,
+      false,
+      true,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "211444035b4fbf2e7dba9aac54ef0a9354d9fcece702a776cd1e0c9b9a4b9baf"
+}

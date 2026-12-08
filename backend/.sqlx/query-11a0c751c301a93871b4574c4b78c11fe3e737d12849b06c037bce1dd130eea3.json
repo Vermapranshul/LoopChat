@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT m.id, m.conversation_id, m.sender_id, m.content, m.created_at,\n               u.username AS sender_username, COALESCE(u.profile_name, u.username) AS \"sender_name!\"\n        FROM messages m\n        JOIN conversations c ON c.id = m.conversation_id\n        JOIN users u ON u.id = m.sender_id\n        WHERE $1 = ANY(c.participant_ids)\n          AND ($2::uuid IS NULL OR m.conversation_id = $2)\n          AND NOT ($1 = ANY(COALESCE(m.deleted_for_user_ids, '{}')))\n          AND COALESCE(m.deleted_for_everyone, FALSE) = FALSE\n          AND (COALESCE(m.blocked_while_unfriended, FALSE) = FALSE OR m.sender_id = $1)\n          AND (\n            to_tsvector('english', COALESCE(m.content, '')) @@ plainto_tsquery('english', $3)\n            OR m.content ILIKE $4\n          )\n        ORDER BY m.created_at DESC\n        LIMIT $5\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "conversation_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "sender_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "content",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 5,
+        "name": "sender_username",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 6,
+        "name": "sender_name!",
+        "type_info": "Varchar"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "11a0c751c301a93871b4574c4b78c11fe3e737d12849b06c037bce1dd130eea3"
+}

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT is_group, participant_ids\n        FROM conversations\n        WHERE id = $1 AND $2 = ANY(participant_ids);\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_group",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 1,
+        "name": "participant_ids",
+        "type_info": "UuidArray"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "38ca5f0b410a81cb9ede879d1f1dbf7804d0e34c747874e468dfab19c41eb206"
+}

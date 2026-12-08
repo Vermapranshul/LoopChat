@@ -1,0 +1,56 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE users\n        SET\n            show_last_seen = COALESCE($2, show_last_seen),\n            show_online_status = COALESCE($3, show_online_status),\n            send_read_receipts = COALESCE($4, send_read_receipts),\n            avatar_visibility = COALESCE($5, avatar_visibility)\n        WHERE id = $1\n        RETURNING show_last_seen, show_online_status, send_read_receipts, avatar_visibility, avatar_url, last_seen_at\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "show_last_seen",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 1,
+        "name": "show_online_status",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 2,
+        "name": "send_read_receipts",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 3,
+        "name": "avatar_visibility",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "avatar_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "last_seen_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "dc05a1e1634fb795f1787d3c1fe059eec28c633a57942367de5859363defd808"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO message_reactions (message_id, user_id, emoji)\n            VALUES ($1, $2, $3)\n            ON CONFLICT (message_id, user_id, emoji) DO NOTHING;\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Varchar"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "90ab932fa4778edb21b3c7a8e4ca84bb43aa3fff84680143d2934f87faca516e"
+}

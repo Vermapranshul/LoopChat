@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT \n            f.id AS friendship_id,\n            f.created_at,\n            u.id AS sender_id,\n            u.username,\n            COALESCE(u.profile_name, u.username) AS \"profile_name!\",\n            u.avatar_url\n        FROM friendships f\n        JOIN users u ON f.sender_id = u.id\n        WHERE f.receiver_id = $1 \n          AND f.status = 'pending'\n          AND f.created_at >= NOW() - INTERVAL '7 days'\n        ORDER BY f.created_at DESC\n        LIMIT 30;\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "friendship_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 2,
+        "name": "sender_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "username",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 4,
+        "name": "profile_name!",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 5,
+        "name": "avatar_url",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      null,
+      true
+    ]
+  },
+  "hash": "ad76f21dc2d24efcbbf29be855a0bcad0716b1b4d83c2fe80a0f7cbad9f3df8a"
+}

@@ -1,0 +1,89 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id, phone_number, email, username, profile_name, password_hash, avatar_url,\n               is_staff, show_last_seen, show_online_status, send_read_receipts, avatar_visibility\n        FROM users\n        WHERE (phone_number IS NOT NULL AND phone_number = $1)\n           OR (email IS NOT NULL AND email = $2)\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "phone_number",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 2,
+        "name": "email",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 3,
+        "name": "username",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 4,
+        "name": "profile_name",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 5,
+        "name": "password_hash",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "avatar_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "is_staff",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 8,
+        "name": "show_last_seen",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 9,
+        "name": "show_online_status",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 10,
+        "name": "send_read_receipts",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 11,
+        "name": "avatar_visibility",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9c2e4a5b5fd4a8a8dd2cd93e23989f1b8cfdaf28ffe262baae22c5f3f1caafb6"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "whatsapp-clone",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "db:studio": "npx prisma studio --url \"postgresql://apple@localhost:5432/whatsapp_db\" --port 51212",
+    "db:pull": "npx -y prisma@6 db pull",
+    "db:push": "npx -y prisma@6 db push"
+  }
+}

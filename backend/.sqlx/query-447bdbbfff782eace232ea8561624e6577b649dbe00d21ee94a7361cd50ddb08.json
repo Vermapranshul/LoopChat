@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO conversation_user_states (user_id, conversation_id, cleared_at, deleted_at, updated_at)\n        VALUES ($1, $2, NOW(), NOW(), NOW())\n        ON CONFLICT (user_id, conversation_id)\n        DO UPDATE SET\n            cleared_at = NOW(),\n            deleted_at = NOW(),\n            updated_at = NOW()\n        RETURNING cleared_at, deleted_at;\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cleared_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 1,
+        "name": "deleted_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "447bdbbfff782eace232ea8561624e6577b649dbe00d21ee94a7361cd50ddb08"
+}

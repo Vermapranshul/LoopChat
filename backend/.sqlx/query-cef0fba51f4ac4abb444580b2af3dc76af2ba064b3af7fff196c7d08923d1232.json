@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                c.id AS conversation_id,\n                c.last_message_at,\n                u.id AS friend_id,\n                u.username,\n                COALESCE(u.profile_name, u.username) AS \"profile_name!\",\n                CASE\n                    WHEN u.avatar_visibility IN ('nobody', 'friends') THEN NULL\n                    ELSE u.avatar_url\n                END AS avatar_url\n            FROM conversations c\n            JOIN users u ON u.id = ANY(c.participant_ids) AND u.id != $1\n            WHERE c.is_group = FALSE\n              AND $1 = ANY(c.participant_ids)\n              AND NOT EXISTS (\n                  SELECT 1 FROM friendships f\n                  WHERE f.status = 'accepted'\n                    AND ((f.sender_id = $1 AND f.receiver_id = u.id) OR (f.sender_id = u.id AND f.receiver_id = $1))\n              )\n            ORDER BY c.last_message_at DESC NULLS LAST\n            LIMIT 20\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "conversation_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "last_message_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 2,
+        "name": "friend_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "username",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 4,
+        "name": "profile_name!",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 5,
+        "name": "avatar_url",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "cef0fba51f4ac4abb444580b2af3dc76af2ba064b3af7fff196c7d08923d1232"
+}

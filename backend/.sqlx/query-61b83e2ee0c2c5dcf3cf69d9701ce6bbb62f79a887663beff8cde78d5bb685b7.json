@@ -1,0 +1,67 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT \n            u.id, \n            u.username, \n            COALESCE(u.profile_name, u.username) AS \"profile_name!\",\n            u.email,\n            u.phone_number,\n            CASE\n                WHEN u.avatar_visibility = 'nobody' THEN NULL\n                WHEN u.avatar_visibility = 'friends' AND COALESCE(f.status, '') != 'accepted' THEN NULL\n                ELSE u.avatar_url\n            END AS avatar_url,\n            CASE\n                WHEN f.status = 'accepted' THEN 'accepted'\n                WHEN f.sender_id = $1 AND f.status = 'pending' AND f.created_at >= NOW() - INTERVAL '7 days' THEN 'pending_sent'\n                WHEN f.receiver_id = $1 AND f.status = 'pending' AND f.created_at >= NOW() - INTERVAL '7 days' THEN 'pending_received'\n                ELSE 'none'\n            END AS \"friendship_status!\",\n            f.id AS \"friendship_id?\"\n        FROM users u\n        LEFT JOIN friendships f ON \n            (f.sender_id = $1 AND f.receiver_id = u.id) OR \n            (f.receiver_id = $1 AND f.sender_id = u.id)\n        WHERE u.id != $1\n          AND (\n            u.username ILIKE $2 OR\n            COALESCE(u.profile_name, '') ILIKE $2 OR\n            (u.email IS NOT NULL AND u.email ILIKE $2) OR\n            (u.phone_number IS NOT NULL AND u.phone_number ILIKE $2) OR\n            similarity(u.username, $3) >= 0.2 OR\n            similarity(COALESCE(u.profile_name, ''), $3) >= 0.2 OR\n            (char_length($3) >= 4 AND (u.username ILIKE $4 OR COALESCE(u.profile_name, '') ILIKE $4))\n          )\n        ORDER BY GREATEST(\n            similarity(u.username, $3),\n            similarity(COALESCE(u.profile_name, ''), $3)\n        ) DESC, u.username ASC\n        LIMIT 20;\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "username",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 2,
+        "name": "profile_name!",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 3,
+        "name": "email",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 4,
+        "name": "phone_number",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 5,
+        "name": "avatar_url",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 6,
+        "name": "friendship_status!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "friendship_id?",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      true,
+      true,
+      null,
+      null,
+      false
+    ]
+  },
+  "hash": "61b83e2ee0c2c5dcf3cf69d9701ce6bbb62f79a887663beff8cde78d5bb685b7"
+}

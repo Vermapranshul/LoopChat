@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT CASE \n            WHEN sender_id = $1 THEN receiver_id \n            ELSE sender_id \n        END as friend_id\n        FROM friendships\n        WHERE (sender_id = $1 OR receiver_id = $1)\n          AND status = 'accepted'\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "friend_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8805d06a42f3b314da36e2db34acb7522f981e2a2fc6a9956dbdab7c60e947c1"
+}

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE messages\n        SET status = 'delivered'\n        WHERE status = 'sent'\n          AND sender_id != $1\n          AND conversation_id IN (\n              SELECT id FROM conversations WHERE $1 = ANY(participant_ids)\n          )\n        RETURNING sender_id;\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sender_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2dcba4dbe13f54eb16180d57b5af1edefa02cc5caf97bdf74fbed6547cae6a32"
+}

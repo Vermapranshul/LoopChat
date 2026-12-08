@@ -1,0 +1,70 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            gi.id,\n            gi.created_at,\n            c.id AS group_id,\n            c.name AS group_name,\n            c.avatar_url AS group_avatar,\n            u.id AS sender_id,\n            u.username AS sender_username,\n            COALESCE(u.profile_name, u.username) AS \"sender_name!\",\n            u.avatar_url AS sender_avatar\n        FROM group_invites gi\n        JOIN conversations c ON c.id = gi.group_id\n        JOIN users u ON u.id = gi.sender_id\n        WHERE gi.receiver_id = $1 AND gi.status = 'pending'\n        ORDER BY gi.created_at DESC\n        LIMIT 30;\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 2,
+        "name": "group_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "group_name",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 4,
+        "name": "group_avatar",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 5,
+        "name": "sender_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 6,
+        "name": "sender_username",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 7,
+        "name": "sender_name!",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 8,
+        "name": "sender_avatar",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      null,
+      true
+    ]
+  },
+  "hash": "b73711429fc262e86ceed5fd6b98adbf5f97d75033cd928e36a19dc938754957"
+}

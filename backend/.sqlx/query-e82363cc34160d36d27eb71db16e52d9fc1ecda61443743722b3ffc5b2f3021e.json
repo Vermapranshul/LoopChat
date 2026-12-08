@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO email_otps (email, code, expires_at, request_count, window_started_at, is_verified)\n        VALUES ($1, $2, NOW() + INTERVAL '5 minutes', 1, NOW(), FALSE)\n        ON CONFLICT (email) DO UPDATE SET\n            code = EXCLUDED.code,\n            expires_at = EXCLUDED.expires_at,\n            is_verified = FALSE,\n            request_count = CASE\n                WHEN email_otps.window_started_at < NOW() - INTERVAL '10 minutes' THEN 1\n                ELSE email_otps.request_count + 1\n            END,\n            window_started_at = CASE\n                WHEN email_otps.window_started_at < NOW() - INTERVAL '10 minutes' THEN NOW()\n                ELSE email_otps.window_started_at\n            END\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e82363cc34160d36d27eb71db16e52d9fc1ecda61443743722b3ffc5b2f3021e"
+}

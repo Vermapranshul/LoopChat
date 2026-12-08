@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO chat_audit_logs (conversation_id, message_id, actor_id, action, old_content, new_content)\n        VALUES ($1, $2, $3, 'edit', $4, $5)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f92798f6dcde7c4888192e1cf05a192f60d062b9104f45f3e82ef23b8e322179"
+}

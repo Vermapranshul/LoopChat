@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                    INSERT INTO group_invites (group_id, sender_id, receiver_id, status)\n                    VALUES ($1, $2, $3, 'pending')\n                    ON CONFLICT (group_id, receiver_id)\n                    DO UPDATE SET sender_id = EXCLUDED.sender_id, status = 'pending', created_at = NOW()\n                    RETURNING id, created_at;\n                    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "276097619cb13af7545b6638d0ade2b2db4a0372c1674973e76cdb1fecd9ec38"
+}

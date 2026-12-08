@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE conversations\n        SET name = $1, avatar_url = $2, participant_ids = $3, admin_ids = $4\n        WHERE id = $5;\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Text",
+        "UuidArray",
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5911bd8dee1b571147d36e198da17044be5e390ca256f6dd7aed2dc514086c4b"
+}
