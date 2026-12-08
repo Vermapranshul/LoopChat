@@ -1,5 +1,5 @@
 # Multi-stage Dockerfile for LoopChat Rust Backend
-FROM rust:1.83-slim AS builder
+FROM rust:slim-bookworm AS builder
 
 WORKDIR /app
 
