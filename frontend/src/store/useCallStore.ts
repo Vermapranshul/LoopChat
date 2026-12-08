@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
-import { apiSend } from '@/lib/api';
+import { apiGet, apiSend } from '@/lib/api';
 import { sendWsCallSignal } from '@/lib/useWebSocket';
 import { useFriendStore } from '@/store/useFriendStore';
 import {
@@ -41,6 +41,24 @@ const ICE_SERVERS: RTCConfiguration = {
 let peerConnection: RTCPeerConnection | null = null;
 let pendingIceCandidates: RTCIceCandidateInit[] = [];
 let callTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
+const extraPeerConnections: Record<string, RTCPeerConnection> = {};
+const extraPendingIce: Record<string, RTCIceCandidateInit[]> = {};
+let cachedIceConfig: { config: RTCConfiguration; fetchedAt: number } | null = null;
+
+async function getIceConfig(): Promise<RTCConfiguration> {
+  if (cachedIceConfig && Date.now() - cachedIceConfig.fetchedAt < 5 * 60 * 1000) {
+    return cachedIceConfig.config;
+  }
+  try {
+    const res = await apiGet<{ iceServers: RTCIceServer[] }>('/api/calls/ice-servers');
+    if (res?.iceServers?.length) {
+      const config: RTCConfiguration = { iceServers: res.iceServers };
+      cachedIceConfig = { config, fetchedAt: Date.now() };
+      return config;
+    }
+  } catch {}
+  return ICE_SERVERS;
+}
 
 function clearCallTimer() {
   if (callTimeoutTimer) {
@@ -66,13 +84,27 @@ interface CallStoreState {
   isCameraOff: boolean;
   connectedAt: number | null;
   incomingOffer: RTCSessionDescriptionInit | null;
+  isMinimized: boolean;
+  hasMissedCallBadge: boolean;
+  waitingCallerName: string | null;
+  isReconnecting: boolean;
+  facingMode: 'user' | 'environment';
+  isScreenSharing: boolean;
+  extraParticipants: Array<{ user: CallPeerUser; stream: MediaStream | null; status: 'calling' | 'connected' }>;
 
   startCall: (peer: CallPeerUser, conversationId: string, callType: CallType) => Promise<void>;
+  addPersonToCall: (peer: CallPeerUser) => Promise<void>;
   acceptCall: () => Promise<void>;
   rejectCall: () => Promise<void>;
   endCall: (remoteEnded?: boolean) => Promise<void>;
   toggleMute: () => void;
   toggleCamera: () => void;
+  flipCamera: () => Promise<void>;
+  toggleScreenShare: () => Promise<void>;
+  switchCallType: () => Promise<void>;
+  setMinimized: (minimized: boolean) => void;
+  clearMissedCallBadge: () => void;
+  clearWaitingCaller: () => void;
   handleIncomingSignal: (signal: IncomingCallSignal) => Promise<void>;
   cleanupCall: () => void;
 }
@@ -89,6 +121,17 @@ export const useCallStore = create<CallStoreState>((set, get) => ({
   isCameraOff: false,
   connectedAt: null,
   incomingOffer: null,
+  isMinimized: false,
+  hasMissedCallBadge: false,
+  waitingCallerName: null,
+  isReconnecting: false,
+  facingMode: 'user',
+  isScreenSharing: false,
+  extraParticipants: [],
+
+  setMinimized: (minimized) => set({ isMinimized: minimized }),
+  clearMissedCallBadge: () => set({ hasMissedCallBadge: false }),
+  clearWaitingCaller: () => set({ waitingCallerName: null }),
 
   cleanupCall: () => {
     clearCallTimer();
@@ -103,9 +146,23 @@ export const useCallStore = create<CallStoreState>((set, get) => ({
     }
     stopMediaStream(get().localStream);
     stopMediaStream(get().remoteStream);
+    Object.values(extraPeerConnections).forEach((pc) => {
+      pc.onicecandidate = null;
+      pc.ontrack = null;
+      pc.close();
+    });
+    Object.keys(extraPeerConnections).forEach((k) => delete extraPeerConnections[k]);
+    Object.keys(extraPendingIce).forEach((k) => delete extraPendingIce[k]);
+    get().extraParticipants.forEach((p) => stopMediaStream(p.stream));
     set({
       callState: 'idle',
       isCaller: false,
+      isMinimized: false,
+      waitingCallerName: null,
+      isReconnecting: false,
+      facingMode: 'user',
+      isScreenSharing: false,
+      extraParticipants: [],
       conversationId: null,
       peerUser: null,
       localStream: null,
@@ -137,9 +194,18 @@ export const useCallStore = create<CallStoreState>((set, get) => ({
         video: callType === 'video',
       });
 
-      const pc = new RTCPeerConnection(ICE_SERVERS);
+      const iceConfig = await getIceConfig();
+      const pc = new RTCPeerConnection(iceConfig);
       peerConnection = pc;
       pendingIceCandidates = [];
+
+      pc.oniceconnectionstatechange = () => {
+        if (pc.iceConnectionState === 'disconnected') {
+          set({ isReconnecting: true });
+        } else if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+          set({ isReconnecting: false });
+        }
+      };
 
       const remoteStream = new MediaStream();
       localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
@@ -293,6 +359,9 @@ export const useCallStore = create<CallStoreState>((set, get) => ({
   endCall: async (remoteEnded = false) => {
     const { peerUser, conversationId, callType, callState, isCaller, connectedAt } = get();
     if (callState === 'idle') return;
+    if (remoteEnded && callState === 'ringing') {
+      set({ hasMissedCallBadge: true });
+    }
 
     if (!remoteEnded && peerUser && conversationId) {
       sendWsCallSignal(peerUser.id, conversationId, 'CALL_END', callType, {});
@@ -332,13 +401,235 @@ export const useCallStore = create<CallStoreState>((set, get) => ({
     set({ isCameraOff: !isCameraOff });
   },
 
+  flipCamera: async () => {
+    const { callType, localStream, facingMode } = get();
+    if (callType !== 'video' || !localStream) return;
+    const nextFacing = facingMode === 'user' ? 'environment' : 'user';
+    try {
+      const camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: nextFacing },
+      });
+      const newTrack = camStream.getVideoTracks()[0];
+      if (!newTrack) return;
+
+      localStream.getVideoTracks().forEach((t) => t.stop());
+      const updated = new MediaStream([...localStream.getAudioTracks(), newTrack]);
+
+      const replaceOnPc = async (pc: RTCPeerConnection | null) => {
+        if (!pc) return;
+        const sender = pc.getSenders().find((s) => s.track?.kind === 'video');
+        if (sender) await sender.replaceTrack(newTrack);
+      };
+      await replaceOnPc(peerConnection);
+      for (const epc of Object.values(extraPeerConnections)) {
+        await replaceOnPc(epc);
+      }
+
+      set({ localStream: updated, facingMode: nextFacing, isCameraOff: false, isScreenSharing: false });
+    } catch {
+      toast.error('Could not switch camera');
+    }
+  },
+
+  toggleScreenShare: async () => {
+    const { callState, callType, localStream, isScreenSharing, facingMode } = get();
+    if (callState !== 'connected' || callType !== 'video' || !localStream) return;
+
+    const replaceOnAll = async (track: MediaStreamTrack) => {
+      if (peerConnection) {
+        const sender = peerConnection.getSenders().find((s) => s.track?.kind === 'video');
+        if (sender) await sender.replaceTrack(track);
+      }
+      for (const epc of Object.values(extraPeerConnections)) {
+        const sender = epc.getSenders().find((s) => s.track?.kind === 'video');
+        if (sender) await sender.replaceTrack(track);
+      }
+    };
+
+    if (!isScreenSharing) {
+      if (!navigator.mediaDevices?.getDisplayMedia) {
+        toast.error('Screen sharing is not supported on this device');
+        return;
+      }
+      try {
+        const screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        const screenTrack = screenStream.getVideoTracks()[0];
+        if (!screenTrack) return;
+
+        localStream.getVideoTracks().forEach((t) => t.stop());
+        const updated = new MediaStream([...localStream.getAudioTracks(), screenTrack]);
+        await replaceOnAll(screenTrack);
+
+        screenTrack.onended = () => {
+          if (get().isScreenSharing) {
+            get().toggleScreenShare();
+          }
+        };
+        set({ localStream: updated, isScreenSharing: true, isCameraOff: false });
+      } catch {
+        // User cancelled screen share prompt
+      }
+    } else {
+      try {
+        const camStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode },
+        });
+        const camTrack = camStream.getVideoTracks()[0];
+        if (!camTrack) return;
+
+        localStream.getVideoTracks().forEach((t) => t.stop());
+        const updated = new MediaStream([...localStream.getAudioTracks(), camTrack]);
+        await replaceOnAll(camTrack);
+        set({ localStream: updated, isScreenSharing: false, isCameraOff: false });
+      } catch {
+        toast.error('Failed to restore camera');
+      }
+    }
+  },
+
+  addPersonToCall: async (peer) => {
+    const { callState, callType, localStream, conversationId, extraParticipants } = get();
+    if (callState !== 'connected' || !localStream || !conversationId) return;
+    if (extraParticipants.some((p) => p.user.id === peer.id) || get().peerUser?.id === peer.id) {
+      toast('Already in this call');
+      return;
+    }
+
+    const iceConfig = await getIceConfig();
+    const pc = new RTCPeerConnection(iceConfig);
+    extraPeerConnections[peer.id] = pc;
+    extraPendingIce[peer.id] = [];
+
+    const remoteStream = new MediaStream();
+    localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
+
+    pc.ontrack = (event) => {
+      event.streams[0]?.getTracks().forEach((track) => {
+        if (!remoteStream.getTracks().some((t) => t.id === track.id)) {
+          remoteStream.addTrack(track);
+        }
+      });
+      set((s) => ({
+        extraParticipants: s.extraParticipants.map((p) =>
+          p.user.id === peer.id ? { ...p, stream: new MediaStream(remoteStream.getTracks()) } : p
+        ),
+      }));
+    };
+
+    pc.onicecandidate = (event) => {
+      if (event.candidate) {
+        sendWsCallSignal(peer.id, conversationId, 'CALL_ICE', callType, event.candidate.toJSON());
+      }
+    };
+
+    set((s) => ({
+      extraParticipants: [...s.extraParticipants, { user: peer, stream: remoteStream, status: 'calling' }],
+    }));
+
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    sendWsCallSignal(peer.id, conversationId, 'CALL_OFFER', callType, {
+      type: offer.type,
+      sdp: offer.sdp,
+    });
+    toast.success(`Calling ${peer.profile_name}...`);
+  },
+
+  switchCallType: async () => {
+    const { callType, callState, localStream, peerUser, conversationId } = get();
+    if (callState !== 'connected' || !peerConnection || !peerUser || !conversationId) return;
+
+    if (callType === 'audio') {
+      try {
+        const camStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        const videoTrack = camStream.getVideoTracks()[0];
+        if (!videoTrack) return;
+
+        const updatedLocal = localStream
+          ? new MediaStream([...localStream.getAudioTracks(), videoTrack])
+          : camStream;
+
+        peerConnection.addTrack(videoTrack, updatedLocal);
+        const offer = await peerConnection.createOffer();
+        await peerConnection.setLocalDescription(offer);
+
+        sendWsCallSignal(peerUser.id, conversationId, 'CALL_UPGRADE_OFFER', 'video', {
+          type: offer.type,
+          sdp: offer.sdp,
+        });
+        set({ callType: 'video', localStream: updatedLocal, isCameraOff: false });
+      } catch {
+        toast.error('Camera permission denied');
+      }
+    } else {
+      if (localStream) {
+        localStream.getVideoTracks().forEach((t) => t.stop());
+      }
+      sendWsCallSignal(peerUser.id, conversationId, 'CALL_DOWNGRADE', 'audio', {});
+      set({ callType: 'audio', isCameraOff: true });
+    }
+  },
+
   handleIncomingSignal: async (signal) => {
     const { signal_type, sender_id, conversation_id, call_type, payload } = signal;
     const current = get();
 
+    // Route signals for added multi-call participants
+    if (sender_id && extraPeerConnections[sender_id]) {
+      const extraPc = extraPeerConnections[sender_id];
+      if (signal_type === 'CALL_ANSWER' && payload) {
+        await extraPc.setRemoteDescription(new RTCSessionDescription(payload));
+        for (const cand of extraPendingIce[sender_id] || []) {
+          await extraPc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+        }
+        extraPendingIce[sender_id] = [];
+        set((s) => ({
+          extraParticipants: s.extraParticipants.map((p) =>
+            p.user.id === sender_id ? { ...p, status: 'connected' } : p
+          ),
+        }));
+        return;
+      }
+      if (signal_type === 'CALL_ICE' && payload) {
+        if (extraPc.remoteDescription) {
+          await extraPc.addIceCandidate(new RTCIceCandidate(payload)).catch(() => {});
+        } else {
+          extraPendingIce[sender_id] = [...(extraPendingIce[sender_id] || []), payload];
+        }
+        return;
+      }
+      if (signal_type === 'CALL_REJECT' || signal_type === 'CALL_BUSY' || signal_type === 'CALL_UNAVAILABLE' || signal_type === 'CALL_END') {
+        extraPc.close();
+        delete extraPeerConnections[sender_id];
+        delete extraPendingIce[sender_id];
+        set((s) => ({
+          extraParticipants: s.extraParticipants.filter((p) => p.user.id !== sender_id),
+        }));
+        if (signal_type === 'CALL_BUSY') toast('User is on another call');
+        if (signal_type === 'CALL_REJECT') toast('Call declined');
+        return;
+      }
+    }
+
     if (signal_type === 'CALL_OFFER') {
       if (current.callState !== 'idle') {
         sendWsCallSignal(sender_id, conversation_id, 'CALL_BUSY', call_type || 'audio', {});
+        const busyFriend = useFriendStore
+          .getState()
+          .acceptedFriends.find((f) => f.friend.id === sender_id);
+        const callerName =
+          busyFriend?.friend.nickname || busyFriend?.friend.profile_name || 'Someone';
+        set({ waitingCallerName: callerName });
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          try {
+            navigator.vibrate([150, 100, 150]);
+          } catch {}
+        }
+        setTimeout(() => {
+          if (get().waitingCallerName === callerName) {
+            set({ waitingCallerName: null });
+          }
+        }, 6000);
         return;
       }
 
@@ -399,9 +690,58 @@ export const useCallStore = create<CallStoreState>((set, get) => ({
       return;
     }
 
+    if (signal_type === 'CALL_UPGRADE_OFFER' && peerConnection) {
+      try {
+        const camStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        const videoTrack = camStream.getVideoTracks()[0];
+        const currentLocal = get().localStream;
+        const updatedLocal = currentLocal
+          ? new MediaStream([...currentLocal.getAudioTracks(), videoTrack])
+          : camStream;
+
+        if (videoTrack) {
+          peerConnection.addTrack(videoTrack, updatedLocal);
+        }
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(payload));
+        const answer = await peerConnection.createAnswer();
+        await peerConnection.setLocalDescription(answer);
+        if (current.peerUser && current.conversationId) {
+          sendWsCallSignal(current.peerUser.id, current.conversationId, 'CALL_UPGRADE_ANSWER', 'video', {
+            type: answer.type,
+            sdp: answer.sdp,
+          });
+        }
+        set({ callType: 'video', localStream: updatedLocal, isCameraOff: false });
+      } catch {
+        toast.error('Failed to enable video');
+      }
+      return;
+    }
+
+    if (signal_type === 'CALL_UPGRADE_ANSWER' && peerConnection && payload) {
+      await peerConnection.setRemoteDescription(new RTCSessionDescription(payload));
+      set({ callType: 'video' });
+      return;
+    }
+
+    if (signal_type === 'CALL_DOWNGRADE') {
+      if (current.localStream) {
+        current.localStream.getVideoTracks().forEach((t) => t.stop());
+      }
+      set({ callType: 'audio', isCameraOff: true });
+      return;
+    }
+
     if (signal_type === 'CALL_BUSY') {
       playCallDeclinedSound();
-      const busyName = current.peerUser?.profile_name || 'User';
+      const friendMatch = useFriendStore
+        .getState()
+        .acceptedFriends.find((f) => f.friend.id === sender_id);
+      const busyName =
+        current.peerUser?.profile_name ||
+        friendMatch?.friend.nickname ||
+        friendMatch?.friend.profile_name ||
+        'User';
       toast(`${busyName} is on another call`);
       current.cleanupCall();
       return;

@@ -168,6 +168,8 @@ export default function ChatsPage() {
     deleteChatForFriend,
   } = useChatStore();
 
+  const hasMissedCallBadge = useCallStore((s) => s.hasMissedCallBadge);
+
   const {
     groups,
     selectedGroup,
@@ -1073,10 +1075,13 @@ export default function ChatsPage() {
             <button
               type="button"
               onClick={() => router.push('/history')}
-              className="p-2.5 rounded-xl bg-[#151a20] border border-[#27303a] text-[#99a5b2] hover:text-[#f4f7fa] hover:bg-[#202731] transition cursor-pointer shrink-0"
+              className="relative p-2.5 rounded-xl bg-[#151a20] border border-[#27303a] text-[#99a5b2] hover:text-[#f4f7fa] hover:bg-[#202731] transition cursor-pointer shrink-0"
               title="Call History"
             >
               <Phone className="w-4 h-4" />
+              {hasMissedCallBadge && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500" />
+              )}
             </button>
           </div>
 

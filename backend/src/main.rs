@@ -142,6 +142,7 @@ async fn main() {
         .route("/api/messages", post(messages::send_message))
         .route("/api/calls/log", post(calls::log_call))
         .route("/api/calls/history", get(calls::get_call_history))
+        .route("/api/calls/ice-servers", get(calls::get_ice_servers))
         .route("/api/groups", get(groups::get_groups).post(groups::create_group))
         .route("/api/groups/invites/pending", get(groups::get_pending_group_invites))
         .route("/api/groups/invites/:id/accept", post(groups::accept_group_invite))

@@ -59,6 +59,10 @@ export default function CallHistoryPage() {
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    useCallStore.getState().clearMissedCallBadge();
+  }, []);
+
+  useEffect(() => {
     if (!isAuthLoading && !user) {
       router.push('/login');
     }

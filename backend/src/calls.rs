@@ -284,3 +284,60 @@ pub async fn get_call_history(
         "next_cursor": next_cursor
     })))
 }
+
+// 3. Get ICE Servers (Free STUN + Optional Generic TURN or Metered.ca TURN Relay)
+pub async fn get_ice_servers(
+    _claims: Claims,
+) -> Json<Value> {
+    let mut servers = vec![
+        json!({ "urls": "stun:stun.l.google.com:19302" }),
+        json!({ "urls": "stun:stun1.l.google.com:19302" }),
+        json!({ "urls": "stun:stun2.l.google.com:19302" }),
+        json!({ "urls": "stun:stun.cloudflare.com:3478" }),
+    ];
+
+    // Generic TURN configuration (works with ExpressTURN, Xirsys, Coturn, etc.)
+    let turn_urls_raw = std::env::var("TURN_URLS")
+        .or_else(|_| std::env::var("TURN_URL"))
+        .unwrap_or_default();
+    let turn_urls: Vec<String> = turn_urls_raw
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    if !turn_urls.is_empty() {
+        let username = std::env::var("TURN_USERNAME").unwrap_or_default();
+        let credential = std::env::var("TURN_CREDENTIAL").unwrap_or_default();
+        let mut entry = json!({ "urls": turn_urls });
+        if !username.trim().is_empty() {
+            entry["username"] = json!(username.trim());
+        }
+        if !credential.trim().is_empty() {
+            entry["credential"] = json!(credential.trim());
+        }
+        servers.push(entry);
+    }
+
+    // Optional Metered.ca TURN configuration
+    if let (Ok(domain), Ok(api_key)) = (
+        std::env::var("METERED_DOMAIN"),
+        std::env::var("METERED_API_KEY"),
+    ) {
+        let domain = domain.trim().trim_end_matches(".metered.live");
+        if !domain.is_empty() && !api_key.trim().is_empty() {
+            let url = format!(
+                "https://{}.metered.live/api/v1/turn/credentials?apiKey={}",
+                domain,
+                api_key.trim()
+            );
+            if let Ok(resp) = reqwest::get(&url).await {
+                if let Ok(turn_list) = resp.json::<Vec<Value>>().await {
+                    servers.extend(turn_list);
+                }
+            }
+        }
+    }
+
+    Json(json!({ "iceServers": servers }))
+}

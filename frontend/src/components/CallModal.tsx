@@ -1,8 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Phone, PhoneOff, Video, VideoOff, Mic, MicOff, MessageSquare, Send, X } from 'lucide-react';
+import {
+  Phone,
+  PhoneOff,
+  Video,
+  VideoOff,
+  Mic,
+  MicOff,
+  MessageSquare,
+  Send,
+  X,
+  Minimize2,
+  Maximize2,
+  UserPlus,
+  RefreshCw,
+  MonitorUp,
+} from 'lucide-react';
 import { useCallStore } from '@/store/useCallStore';
 import { useChatStore } from '@/store/useChatStore';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useFriendStore } from '@/store/useFriendStore';
 
 const QUICK_CALL_REPLIES = [
   "Can't talk right now, I'll call you back.",
@@ -29,13 +45,25 @@ export default function CallModal() {
     isMuted,
     isCameraOff,
     connectedAt,
+    isMinimized,
+    waitingCallerName,
+    isReconnecting,
+    isScreenSharing,
+    extraParticipants,
     acceptCall,
     rejectCall,
     endCall,
     toggleMute,
     toggleCamera,
+    flipCamera,
+    toggleScreenShare,
+    switchCallType,
+    addPersonToCall,
+    setMinimized,
+    clearWaitingCaller,
   } = useCallStore();
   const currentUserId = useAuthStore((s) => s.user?.id);
+  const acceptedFriends = useFriendStore((s) => s.acceptedFriends);
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -43,6 +71,7 @@ export default function CallModal() {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isReplyMenuOpen, setIsReplyMenuOpen] = useState(false);
   const [customReplyText, setCustomReplyText] = useState('');
+  const [isAddPersonOpen, setIsAddPersonOpen] = useState(false);
 
   useEffect(() => {
     if (callState !== 'ringing') {
@@ -95,7 +124,7 @@ export default function CallModal() {
     if (localVideoRef.current && localStream) {
       localVideoRef.current.srcObject = localStream;
     }
-  }, [localStream]);
+  }, [localStream, callState, callType, isMinimized]);
 
   useEffect(() => {
     if (remoteVideoRef.current && remoteStream) {
@@ -104,14 +133,167 @@ export default function CallModal() {
     if (remoteAudioRef.current && remoteStream) {
       remoteAudioRef.current.srcObject = remoteStream;
     }
-  }, [remoteStream]);
+  }, [remoteStream, callState, callType, isMinimized]);
 
   if (callState === 'idle' || !peerUser) return null;
+
+  if (isMinimized) {
+    return (
+      <div className="fixed top-4 right-4 z-[100] bg-[#151a20]/95 backdrop-blur-md border border-[#27303a] rounded-2xl shadow-2xl px-4 py-2.5 flex items-center gap-3 text-[#f4f7fa]">
+        <audio ref={remoteAudioRef} autoPlay playsInline className="hidden" />
+        <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold truncate max-w-[140px]">{peerUser.profile_name}</p>
+          <p className="text-[11px] text-[#99a5b2]">
+            {callState === 'calling'
+              ? 'Calling...'
+              : callState === 'ringing'
+              ? 'Incoming...'
+              : formatCallTimer(elapsedSeconds)}
+          </p>
+        </div>
+        {callState !== 'ringing' && (
+          <button
+            type="button"
+            onClick={toggleMute}
+            className={`p-2 rounded-full transition cursor-pointer ${
+              isMuted ? 'bg-red-500/20 text-red-400' : 'bg-[#202731] text-[#f4f7fa]'
+            }`}
+            title={isMuted ? 'Unmute' : 'Mute'}
+          >
+            {isMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setMinimized(false)}
+          className="p-2 rounded-full bg-[#202731] hover:bg-[#2a3340] text-[#f4f7fa] transition cursor-pointer"
+          title="Maximize call"
+        >
+          <Maximize2 className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => (callState === 'ringing' ? rejectCall() : endCall(false))}
+          className="p-2 rounded-full bg-red-600 hover:bg-red-700 text-white transition cursor-pointer"
+          title="End call"
+        >
+          <PhoneOff className="w-4 h-4" />
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-[100] bg-[#090c0f]/95 backdrop-blur-md flex flex-col items-center justify-between p-6 text-[#f4f7fa]">
       {/* Always attach remote audio */}
       <audio ref={remoteAudioRef} autoPlay playsInline className="hidden" />
+
+      {/* Top Bar: Minimize + Waiting Caller Banner */}
+      <div className="w-full flex items-center justify-between z-10">
+        <button
+          type="button"
+          onClick={() => setMinimized(true)}
+          className="p-2.5 rounded-full bg-[#151a20] hover:bg-[#202731] border border-[#27303a] text-[#f4f7fa] transition cursor-pointer"
+          title="Minimize call"
+        >
+          <Minimize2 className="w-4 h-4" />
+        </button>
+
+        {waitingCallerName && (
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#151a20] border border-[#087cff]/50 text-xs font-medium text-[#f4f7fa] shadow-lg animate-pulse">
+            <Phone className="w-3.5 h-3.5 text-[#087cff]" />
+            <span>{waitingCallerName} is calling you</span>
+            <button
+              type="button"
+              onClick={clearWaitingCaller}
+              className="text-[#99a5b2] hover:text-white cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {extraParticipants.map((ep) => (
+          <audio
+            key={ep.user.id}
+            autoPlay
+            playsInline
+            className="hidden"
+            ref={(el) => {
+              if (el && ep.stream && el.srcObject !== ep.stream) {
+                el.srcObject = ep.stream;
+              }
+            }}
+          />
+        ))}
+        {callState === 'connected' ? (
+          <button
+            type="button"
+            onClick={() => setIsAddPersonOpen((p) => !p)}
+            className="p-2.5 rounded-full bg-[#151a20] hover:bg-[#202731] border border-[#27303a] text-[#f4f7fa] transition cursor-pointer"
+            title="Add person to call"
+          >
+            <UserPlus className="w-4 h-4" />
+          </button>
+        ) : (
+          <div className="w-9" />
+        )}
+      </div>
+
+      {/* Add Person to Call Picker */}
+      {isAddPersonOpen && callState === 'connected' && (
+        <div className="fixed top-16 right-6 z-30 w-72 bg-[#151a20] border border-[#27303a] rounded-2xl shadow-2xl p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#99a5b2]">
+              Add to call
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsAddPersonOpen(false)}
+              className="p-1 rounded-lg text-[#99a5b2] hover:text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="max-h-56 overflow-y-auto space-y-1.5">
+            {acceptedFriends
+              .filter(
+                (f) =>
+                  !f.is_unfriended &&
+                  f.friend.id !== peerUser.id &&
+                  !extraParticipants.some((ep) => ep.user.id === f.friend.id)
+              )
+              .map((f) => (
+                <button
+                  key={f.friend.id}
+                  type="button"
+                  onClick={() => {
+                    setIsAddPersonOpen(false);
+                    addPersonToCall({
+                      id: f.friend.id,
+                      username: f.friend.username,
+                      profile_name: f.friend.nickname || f.friend.profile_name,
+                      avatar_url: f.friend.avatar_url,
+                    });
+                  }}
+                  className="w-full flex items-center gap-2.5 p-2 rounded-xl bg-[#0e1116] hover:bg-[#202731] border border-[#27303a] text-left transition cursor-pointer"
+                >
+                  <div className="w-7 h-7 rounded-full bg-[#1c2734] flex items-center justify-center text-xs font-semibold text-[#087cff] shrink-0 overflow-hidden">
+                    {f.friend.avatar_url ? (
+                      <img src={f.friend.avatar_url} alt={f.friend.profile_name} className="w-full h-full object-cover" />
+                    ) : (
+                      (f.friend.nickname || f.friend.profile_name).slice(0, 1).toUpperCase()
+                    )}
+                  </div>
+                  <span className="text-xs font-medium text-[#f4f7fa] truncate">
+                    {f.friend.nickname || f.friend.profile_name}
+                  </span>
+                </button>
+              ))}
+          </div>
+        </div>
+      )}
 
       {/* Top Info */}
       <div className="text-center mt-4 space-y-1 z-10">
@@ -120,10 +302,21 @@ export default function CallModal() {
         </p>
         <h2 className="text-2xl font-semibold">{peerUser.profile_name}</h2>
         <p className="text-sm text-[#99a5b2]">
-          {callState === 'calling' && 'Calling...'}
-          {callState === 'ringing' && 'Incoming call...'}
-          {callState === 'connected' && formatCallTimer(elapsedSeconds)}
+          {isReconnecting ? (
+            <span className="text-amber-400 animate-pulse">Reconnecting...</span>
+          ) : (
+            <>
+              {callState === 'calling' && 'Calling...'}
+              {callState === 'ringing' && 'Incoming call...'}
+              {callState === 'connected' && formatCallTimer(elapsedSeconds)}
+            </>
+          )}
         </p>
+        {extraParticipants.length > 0 && (
+          <p className="text-xs text-[#66b0ff]">
+            + {extraParticipants.map((ep) => `${ep.user.profile_name} (${ep.status})`).join(', ')}
+          </p>
+        )}
       </div>
 
       {/* Center Video / Avatar */}
@@ -264,19 +457,64 @@ export default function CallModal() {
               {isMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
             </button>
 
-            {callType === 'video' && (
-              <button
-                type="button"
-                onClick={toggleCamera}
-                className={`w-12 h-12 rounded-full border border-[#27303a] flex items-center justify-center transition cursor-pointer ${
-                  isCameraOff
-                    ? 'bg-red-500/20 text-red-400'
-                    : 'bg-[#151a20] text-[#f4f7fa] hover:bg-[#202731]'
-                }`}
-                title={isCameraOff ? 'Turn camera on' : 'Turn camera off'}
-              >
-                {isCameraOff ? <VideoOff className="w-5 h-5" /> : <Video className="w-5 h-5" />}
-              </button>
+            {callType === 'video' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={toggleCamera}
+                  className={`w-12 h-12 rounded-full border border-[#27303a] flex items-center justify-center transition cursor-pointer ${
+                    isCameraOff
+                      ? 'bg-red-500/20 text-red-400'
+                      : 'bg-[#151a20] text-[#f4f7fa] hover:bg-[#202731]'
+                  }`}
+                  title={isCameraOff ? 'Turn camera on' : 'Turn camera off'}
+                >
+                  {isCameraOff ? <VideoOff className="w-5 h-5" /> : <Video className="w-5 h-5" />}
+                </button>
+                {callState === 'connected' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={flipCamera}
+                      className="w-12 h-12 rounded-full border border-[#27303a] bg-[#151a20] hover:bg-[#202731] text-[#f4f7fa] flex items-center justify-center transition cursor-pointer"
+                      title="Flip camera"
+                    >
+                      <RefreshCw className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={toggleScreenShare}
+                      className={`w-12 h-12 rounded-full border border-[#27303a] flex items-center justify-center transition cursor-pointer ${
+                        isScreenSharing
+                          ? 'bg-[#087cff] text-white'
+                          : 'bg-[#151a20] text-[#f4f7fa] hover:bg-[#202731]'
+                      }`}
+                      title={isScreenSharing ? 'Stop sharing screen' : 'Share screen'}
+                    >
+                      <MonitorUp className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={switchCallType}
+                      className="px-3 h-10 rounded-full border border-[#27303a] bg-[#151a20] hover:bg-[#202731] text-xs font-medium text-[#f4f7fa] transition cursor-pointer"
+                      title="Switch to Voice Call"
+                    >
+                      Voice
+                    </button>
+                  </>
+                )}
+              </>
+            ) : (
+              callState === 'connected' && (
+                <button
+                  type="button"
+                  onClick={switchCallType}
+                  className="w-12 h-12 rounded-full border border-[#27303a] bg-[#151a20] hover:bg-[#202731] text-[#f4f7fa] flex items-center justify-center transition cursor-pointer"
+                  title="Switch to Video Call"
+                >
+                  <Video className="w-5 h-5" />
+                </button>
+              )
             )}
 
             <button
